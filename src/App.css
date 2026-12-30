@@ -1,0 +1,1363 @@
+@import "tailwindcss";
+
+/* Restore the pointer cursor on every enabled button.
+ * Browsers default <button> to `cursor: default`, which is why the
+ * preset import/export (and every other <button> without an explicit
+ * cursor utility) felt dead on hover. Disabled buttons keep their own
+ * `disabled:cursor-not-allowed` — this rule only targets `:not(:disabled)`
+ * so nothing fights. */
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:root {
+  --c-bg: #0f1315;
+  --c-surface: #161a1d;
+  --c-surface-alt: #1a1e21;
+  --c-elevated: #1e2327;
+  --c-border: #2a3136;
+  --c-border-light: #30363d;
+  --c-border-lighter: #3a4147;
+  --c-text: #d1d5db;
+  --c-text-strong: #f3f4f6;
+  --c-text-muted: #9ca3af;
+  --c-text-dim: #6b7280;
+  --c-accent: #3b82f6;
+  --c-accent-hover: #60a5fa;
+  --c-accent-text: #93c5fd;
+  /* Folder label colors (years, months, tagged folders). Swapped per
+   * theme below so they stay legible on both dark and light surfaces. */
+  --c-folder-default: #9ca3af;
+  --c-folder-gray: #9ca3af;
+  --c-folder-brown: #b08872;
+  --c-folder-orange: #e5a05e;
+  --c-folder-yellow: #e5c95e;
+  --c-folder-green: #6dbb8a;
+  --c-folder-blue: #5e9ee5;
+  --c-folder-purple: #b38ee5;
+  --c-folder-pink: #e58eb5;
+  --c-folder-red: #e57a7a;
+  --c-folder-teal: #4fc3b5;
+  --c-folder-gold: #e8b84a;
+  /* Fallback only; the actual rainbow renders via .folder-rainbow-text. */
+  --c-folder-rainbow: #ff5e57;
+  /* Overlay defaults — kept in sync by applyTheme() in theme.ts. */
+  --c-overlay-tint: transparent;
+  --c-overlay-intensity: 0%;
+  --c-overlay-alpha: 0;
+}
+
+html, body, #root {
+  background-color: var(--c-bg) !important;
+  color: var(--c-text) !important;
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  color-scheme: var(--c-scheme, dark);
+}
+
+/* TipTap Editor Typography & Elements */
+.ProseMirror h1 {
+  font-size: 2.25rem;
+  font-weight: 700;
+  margin-top: 1em;
+  margin-bottom: 0.5em;
+  color: #f3f4f6;
+}
+
+/* ── Fix Underline Color ──────────────────────────────────────────────
+   By default, an underline is drawn by its parent <u> tag using the
+   parent's color. If a <span> inside has a custom color (like red), the
+   underline stays white. These rules move the underline to the colored
+   child elements so the line matches the text. */
+.ProseMirror u {
+  text-decoration: underline !important;
+  text-decoration-color: currentColor !important;
+  text-underline-offset: 2px;
+}
+.ProseMirror u span,
+.ProseMirror u a {
+  text-decoration: underline !important;
+  text-decoration-color: currentColor !important;
+  text-underline-offset: 2px;
+}
+
+.ProseMirror h2 { 
+  font-size: 1.875rem; 
+  font-weight: 600; 
+  margin-top: 1em; 
+  margin-bottom: 0.5em; 
+  color: #e5e7eb; 
+}
+
+.ProseMirror ul { 
+  list-style-type: disc; 
+  padding-left: 1.5rem; 
+  margin: 0.5em 0; 
+}
+
+.ProseMirror ol { 
+  list-style-type: decimal; 
+  padding-left: 1.5rem; 
+  margin: 0.5em 0; 
+}
+
+.ProseMirror p { 
+  margin: 0.5em 0; 
+}
+
+.ProseMirror img { 
+  max-width: 100%; 
+  border-radius: 0.5rem; 
+  margin: 1em 0; 
+  border: 1px solid #2a3136; 
+}
+
+/* Columns: let @blocknote/xl-multi-column drive the layout. The library
+   already renders its own flex row + resize handles, and the column width
+   is stored on each column's `width` prop. We deliberately do NOT force
+   flex behavior here, because that would fight the user's resize. */
+
+/* Remove BlockNote Default Gray Card Background & Borders */
+.bn-container {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.bn-editor {
+  background-color: transparent !important;
+}
+
+.bn-root[data-color-scheme="dark"] {
+  --bn-colors-editor-background: transparent !important;
+}
+
+/* Wiki-style note links. The brackets are hidden; only the name shows. */
+.note-link-bracket {
+  display: none;
+}
+
+.note-link {
+  color: #60a5fa;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(96, 165, 250, 0.35);
+}
+.note-link-icon {
+  display: inline-block;
+  margin-right: 0.2em;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  vertical-align: -0.1em;
+}
+
+.note-link:hover {
+  background: rgba(96, 165, 250, 0.15);
+  border-bottom-color: rgba(96, 165, 250, 0.75);
+}
+
+/* ── Image + caption fused card ────────────────────────────────────────
+   BlockNote wraps a captioned image in a <figure> with the image on top
+   and the caption below. By default there's a flex gap between them plus
+   the global `.ProseMirror img { margin: 1em 0 }` rule above, which pushes
+   them apart. We neutralize both, square off the image's bottom corners,
+   and strip the caption's top border/radius so the pair reads as one
+   continuous card. */
+
+figure:has(> img),
+figure:has(> .bn-visual-media) {
+  gap: 0 !important;
+  row-gap: 0 !important;
+}
+
+figure > img,
+figure > .bn-visual-media,
+figure > [data-content-type="image"] {
+  margin-bottom: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* Style BlockNote image captions as a box fused to the bottom */
+.bn-file-caption {
+  margin-top: 0 !important;
+  padding: 0.5rem 0.75rem !important;
+  background-color: #161a1d !important;
+  border: 1px solid #2a3136 !important;
+  border-top: none !important;
+  border-radius: 0 0 0.375rem 0.375rem !important;
+  color: #d1d5db !important;
+  font-size: 0.75rem !important;
+  line-height: 1.5 !important;
+  text-align: left !important;
+  width: 100% !important;
+  outline: none !important;
+  display: block !important;
+  box-sizing: border-box !important;
+}
+
+.bn-file-caption:focus {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 1px #3b82f6 !important;
+}
+
+.bn-file-caption::placeholder {
+  color: #6b7280 !important;
+}
+
+/* ── Caption flush against the image ───────────────────────────────────
+   The global `.ProseMirror img { margin: 1em 0 }` rule was leaving a 1em gap
+   under the image because the <img> sits inside a wrapper div, not directly
+   under <figure>, so the `figure > img` selector above never matched. */
+.bn-file-and-caption-wrapper {
+  gap: 0 !important;
+  row-gap: 0 !important;
+}
+
+.bn-file-and-caption-wrapper img,
+.bn-file-and-caption-wrapper .bn-visual-media,
+.bn-visual-media-wrapper img {
+  margin: 0 !important;
+  display: block;
+}
+
+/* Square off the image's bottom corners only when a caption follows it */
+.bn-file-and-caption-wrapper:has(.bn-file-caption) img,
+.bn-file-and-caption-wrapper:has(.bn-file-caption) .bn-visual-media {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.bn-file-caption {
+  margin: 0 !important;
+  border-top: none !important;
+  border-radius: 0 0 0.375rem 0.375rem !important;
+}
+
+
+/* Hide the floating toolbar while an image/file block is selected
+   (class toggled from NoteBody.tsx). */
+body.bn-hide-file-toolbar .bn-formatting-toolbar,
+body.bn-hide-file-toolbar .bn-toolbar {
+  display: none !important;
+}
+
+/* The image gallery block should always fill its container, whether
+ *  or not BlockNote has it in a NodeSelection. Without this, selection
+ *  styling can apply padding that makes the gallery appear narrower. */
+.bn-block-content[data-content-type="imagegallery"] {
+  width: 100%;
+}
+
+/* Never show the node-selection highlight on a gallery. */
+.bn-block-content[data-content-type="imagegallery"].ProseMirror-selectednode,
+.bn-block-content[data-content-type="imagegallery"] .ProseMirror-selectednode,
+.ProseMirror-selectednode > .bn-block-content[data-content-type="imagegallery"] {
+  outline: none !important;
+  background-color: transparent !important;
+}
+
+html, body, #root {
+  background-color: var(--c-bg) !important;
+  color: var(--c-text) !important;
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  color-scheme: var(--c-scheme, dark);
+}
+
+/* Disable native scroll anchoring everywhere in the app.
+ *
+ * The editor swaps blocks in place on every keystroke (markdown input
+ * rules, slash-menu inserts, undo/redo). When a taller block above the
+ * viewport is replaced by a shorter one — e.g. a paragraph becoming a
+ * horizontal rule — the browser's scroll anchoring "helpfully" adjusts
+ * scrollTop to keep the anchor stable, which fights the WYSIWYG intent
+ * and produces a visible one-frame up-then-down jitter. That adjustment
+ * happens in the layout engine and bypasses the JS `scrollTop` setter,
+ * so runtime guards cannot intercept it. The only reliable fix is to
+ * turn the feature off. */
+html, body, #root,
+.bn-editor,
+.bn-container,
+.ProseMirror {
+  overflow-anchor: none;
+}
+
+#root * {
+overflow-anchor: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+ *  Theme system — remaps hardcoded Tailwind arbitrary values to CSS vars.
+ *  ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Backgrounds ────────────────────────────────────────────────────── */
+[class~="bg-[#0f1315]"] { background-color: var(--c-bg) !important; }
+
+[class~="bg-[#131819]"],
+[class~="bg-[#161a1d]"],
+[class~="bg-[#141819]"],
+[class~="bg-[#181c1f]"] { background-color: var(--c-surface) !important; }
+
+[class~="bg-[#1a1e21]"] { background-color: var(--c-surface-alt) !important; }
+
+[class~="bg-[#1e2327]"],
+[class~="bg-[#21262a]"] { background-color: var(--c-elevated) !important; }
+
+[class~="bg-[#2a3136]"] { background-color: var(--c-border) !important; }
+
+[class~="bg-[#30363d]"],
+[class~="bg-[#343c42]"] { background-color: var(--c-border-light) !important; }
+
+/* ── Borders ────────────────────────────────────────────────────────── */
+[class~="border-[#1e2327]"] { border-color: var(--c-elevated) !important; }
+[class~="border-[#232a2e]"] { border-color: var(--c-border) !important; }
+[class~="border-[#2a3136]"] { border-color: var(--c-border) !important; }
+[class~="border-[#30363d]"] { border-color: var(--c-border-light) !important; }
+[class~="border-[#3a4147]"] { border-color: var(--c-border-lighter) !important; }
+
+/* ── Dividers ───────────────────────────────────────────────────────── */
+[class~="divide-[#1a1e21]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--c-surface-alt) !important;
+}
+[class~="divide-[#2a3136]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--c-border) !important;
+}
+[class~="divide-[#30363d]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--c-border-light) !important;
+}
+
+/* ── Hover: backgrounds ─────────────────────────────────────────────── */
+[class~="hover:bg-[#141819]"]:hover,
+[class~="hover:bg-[#181c1f]"]:hover,
+[class~="hover:bg-[#161a1d]"]:hover {
+  background-color: var(--c-surface) !important;
+}
+[class~="hover:bg-[#1a1e21]"]:hover {
+  background-color: var(--c-surface-alt) !important;
+}
+[class~="hover:bg-[#1e2327]"]:hover,
+[class~="hover:bg-[#21262a]"]:hover {
+  background-color: var(--c-elevated) !important;
+}
+[class~="hover:bg-[#2a3136]"]:hover {
+  background-color: var(--c-border) !important;
+}
+[class~="hover:bg-[#30363d]"]:hover,
+[class~="hover:bg-[#343c42]"]:hover {
+  background-color: var(--c-border-light) !important;
+}
+
+/* ── Hover: borders ─────────────────────────────────────────────────── */
+[class~="hover:border-[#3a4147]"]:hover {
+  border-color: var(--c-border-lighter) !important;
+}
+
+/* ── Tailwind gray text → theme text ────────────────────────────────── */
+[class~="text-gray-100"] { color: var(--c-text-strong) !important; }
+[class~="text-gray-200"],
+[class~="text-gray-300"] { color: var(--c-text) !important; }
+[class~="text-gray-400"],
+[class~="text-gray-500"] { color: var(--c-text-muted) !important; }
+
+/* Light-mode contrast boost. The "muted" gray reads as disabled on a
+ * white background — icons, labels, and secondary metadata look almost
+ * invisible. Promote text-gray-400/500 to the main body text color in
+ * light/custom themes so they stay clearly legible. */
+html[data-theme="light"] [class~="text-gray-400"],
+html[data-theme="light"] [class~="text-gray-500"],
+html[data-theme="custom"] [class~="text-gray-400"],
+html[data-theme="custom"] [class~="text-gray-500"] {
+  color: var(--c-text) !important;
+}
+html[data-theme="light"] [class~="hover:text-gray-300"]:hover,
+html[data-theme="light"] [class~="hover:text-gray-400"]:hover,
+html[data-theme="custom"] [class~="hover:text-gray-300"]:hover,
+html[data-theme="custom"] [class~="hover:text-gray-400"]:hover {
+  color: var(--c-text-strong) !important;
+}
+
+/* Gallery header on a cover image — light mode. When the gallery header
+ * sits on top of a dark cover strip, the light-mode contrast boost above
+ * makes the icons dark, which is invisible on the cover. Force them back
+ * to white inside any element marked with data-on-cover. */
+
+[class~="text-gray-600"],
+[class~="text-gray-700"] { color: var(--c-text-dim) !important; }
+
+[class~="hover:text-gray-100"]:hover,
+[class~="hover:text-gray-200"]:hover { color: var(--c-text-strong) !important; }
+[class~="hover:text-gray-300"]:hover { color: var(--c-text) !important; }
+[class~="hover:text-gray-400"]:hover { color: var(--c-text-muted) !important; }
+
+/* ── Input placeholders ─────────────────────────────────────────────── */
+[class~="placeholder-gray-500"]::placeholder,
+[class~="placeholder-gray-600"]::placeholder,
+[class~="placeholder-gray-700"]::placeholder { color: var(--c-text-dim) !important; }
+
+/* ── Accents ────────────────────────────────────────────────────────── */
+[class~="text-blue-400"] { color: var(--c-accent) !important; }
+[class~="text-blue-300"] { color: var(--c-accent-text) !important; }
+[class~="hover:text-blue-300"]:hover,
+[class~="hover:text-blue-400"]:hover { color: var(--c-accent-hover) !important; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+ *  Semantic status colors — danger / warning / success
+ *  ═══════════════════════════════════════════════════════════════════════ */
+
+/* Danger — red family */
+[class~="text-red-300"] { color: color-mix(in srgb, var(--c-danger) 80%, white) !important; }
+[class~="text-red-400"] { color: var(--c-danger) !important; }
+[class~="text-red-500"] { color: var(--c-danger) !important; }
+[class~="text-red-400/70"] { color: color-mix(in srgb, var(--c-danger) 70%, transparent) !important; }
+[class~="hover:text-red-300"]:hover { color: color-mix(in srgb, var(--c-danger) 80%, white) !important; }
+[class~="hover:text-red-400"]:hover { color: var(--c-danger) !important; }
+
+[class~="bg-red-500/5"]  { background-color: color-mix(in srgb, var(--c-danger) 5%, transparent) !important; }
+[class~="bg-red-500/10"] { background-color: color-mix(in srgb, var(--c-danger) 10%, transparent) !important; }
+[class~="bg-red-500/30"] { background-color: color-mix(in srgb, var(--c-danger) 30%, transparent) !important; }
+[class~="bg-red-600"]    { background-color: var(--c-danger) !important; }
+[class~="bg-red-600/90"] { background-color: color-mix(in srgb, var(--c-danger) 90%, transparent) !important; }
+[class~="hover:bg-red-500"]:hover  { background-color: var(--c-danger) !important; }
+[class~="hover:bg-red-600"]:hover  { background-color: var(--c-danger) !important; }
+
+[class~="border-red-500/30"] { border-color: color-mix(in srgb, var(--c-danger) 30%, transparent) !important; }
+[class~="border-red-500/40"] { border-color: color-mix(in srgb, var(--c-danger) 40%, transparent) !important; }
+[class~="border-red-500/50"] { border-color: color-mix(in srgb, var(--c-danger) 50%, transparent) !important; }
+
+/* Warning — amber family */
+[class~="text-amber-300"] { color: color-mix(in srgb, var(--c-warning) 85%, white) !important; }
+[class~="text-amber-300/90"] { color: color-mix(in srgb, var(--c-warning) 90%, transparent) !important; }
+[class~="text-amber-400"] { color: var(--c-warning) !important; }
+[class~="text-amber-400/70"] { color: color-mix(in srgb, var(--c-warning) 70%, transparent) !important; }
+[class~="text-amber-400/80"] { color: color-mix(in srgb, var(--c-warning) 80%, transparent) !important; }
+[class~="hover:text-amber-300"]:hover { color: color-mix(in srgb, var(--c-warning) 85%, white) !important; }
+
+[class~="bg-amber-500/5"]  { background-color: color-mix(in srgb, var(--c-warning) 5%, transparent) !important; }
+[class~="bg-amber-500/10"] { background-color: color-mix(in srgb, var(--c-warning) 10%, transparent) !important; }
+
+[class~="border-amber-500/30"] { border-color: color-mix(in srgb, var(--c-warning) 30%, transparent) !important; }
+
+/* Success — green family */
+[class~="text-green-400"] { color: var(--c-success) !important; }
+[class~="text-emerald-300"] { color: color-mix(in srgb, var(--c-success) 85%, white) !important; }
+[class~="text-emerald-400"] { color: var(--c-success) !important; }
+[class~="text-emerald-500"] { color: var(--c-success) !important; }
+
+[class~="bg-emerald-500/80"] { background-color: color-mix(in srgb, var(--c-success) 80%, transparent) !important; }
+[class~="border-emerald-500/40"] { border-color: color-mix(in srgb, var(--c-success) 40%, transparent) !important; }
+[class~="bg-emerald-500/10"] { background-color: color-mix(in srgb, var(--c-success) 10%, transparent) !important; }
+
+/* Overlay — modal backdrops */
+[class~="bg-black/60"] { background-color: color-mix(in srgb, var(--c-overlay) 60%, transparent) !important; }
+[class~="bg-black/70"] { background-color: color-mix(in srgb, var(--c-overlay) 70%, transparent) !important; }
+[class~="bg-black/90"] { background-color: color-mix(in srgb, var(--c-overlay) 90%, transparent) !important; }
+[class~="bg-black/95"] { background-color: color-mix(in srgb, var(--c-overlay) 95%, transparent) !important; }
+
+/* ── BlockNote integration ──────────────────────────────────────────── */
+.bn-container,
+.bn-editor,
+.ProseMirror {
+  background-color: transparent !important;
+  color: var(--c-text) !important;
+}
+
+html[data-theme="light"] .bn-root,
+html[data-theme="custom"] .bn-root {
+  --bn-colors-editor-text: var(--c-text);
+  --bn-colors-editor-background: var(--c-bg);
+  --bn-colors-menu-text: var(--c-text);
+  --bn-colors-menu-background: var(--c-elevated);
+  --bn-colors-tooltip-text: var(--c-text);
+  --bn-colors-tooltip-background: var(--c-elevated);
+  --bn-colors-hovered-text: var(--c-text-strong);
+  --bn-colors-hovered-background: var(--c-surface);
+  --bn-colors-selected-text: var(--c-text-strong);
+  --bn-colors-selected-background: var(--c-border);
+  --bn-colors-border: var(--c-border);
+  --bn-colors-side-menu: var(--c-text-muted);
+}
+
+
+/* ── Alpha-suffixed backgrounds ────────────────────────────────────────
+ *  Tailwind compiles `bg-[#131819]/50` to a class token literally named
+ *  `bg-[#131819]/50` — the `[class~="…"]` rules above only match the
+ *  un-suffixed token, so every translucent variant needs its own rule.
+ *  `color-mix` keeps the translucency intact in both themes. */
+[class~="bg-[#131819]/50"] {
+  background-color: color-mix(in srgb, var(--c-surface) 50%, transparent) !important;
+}
+[class~="bg-[#131819]/70"] {
+  background-color: color-mix(in srgb, var(--c-surface) 70%, transparent) !important;
+}
+[class~="bg-[#161a1d]/50"] {
+  background-color: color-mix(in srgb, var(--c-surface) 50%, transparent) !important;
+}
+[class~="bg-[#161a1d]/70"] {
+  background-color: color-mix(in srgb, var(--c-surface) 70%, transparent) !important;
+}
+[class~="bg-[#0f1315]/70"] {
+  background-color: color-mix(in srgb, var(--c-bg) 70%, transparent) !important;
+}
+[class~="bg-[#1e2327]/50"] {
+  background-color: color-mix(in srgb, var(--c-elevated) 50%, transparent) !important;
+}
+[class~="bg-[#1e2327]/70"] {
+  background-color: color-mix(in srgb, var(--c-elevated) 70%, transparent) !important;
+}
+
+/* ── Group-hover text variants ─────────────────────────────────────────
+ *  `group-hover:text-gray-100` is a different class token from
+ *  `hover:text-gray-100`, so the earlier hover rules don't catch it.
+ *  This keeps text readable when hovering shortcut tiles and folder rows
+ *  in light mode. */
+[class~="group-hover:text-gray-100"]:hover,
+.group:hover [class~="group-hover:text-gray-100"] {
+  color: var(--c-text-strong) !important;
+}
+[class~="group-hover:text-gray-300"]:hover,
+.group:hover [class~="group-hover:text-gray-300"] {
+  color: var(--c-text) !important;
+}
+[class~="group-hover:text-gray-400"]:hover,
+.group:hover [class~="group-hover:text-gray-400"] {
+  color: var(--c-text-muted) !important;
+}
+
+
+/* ── Accent transparencies ─────────────────────────────────────────────
+ *  `bg-blue-500/25` and friends are separate class tokens from
+ *  `bg-blue-500`, so the earlier rules don't catch them. Alpha-suffixed
+ *  accent colors wash out badly on a light background — rebuild them with
+ *  color-mix so they stay visibly accent-colored in both themes. */
+[class~="bg-blue-500/15"] { background-color: color-mix(in srgb, var(--c-accent) 15%, transparent) !important; }
+[class~="bg-blue-500/25"] { background-color: color-mix(in srgb, var(--c-accent) 25%, transparent) !important; }
+[class~="bg-blue-500/35"] { background-color: color-mix(in srgb, var(--c-accent) 35%, transparent) !important; }
+[class~="bg-blue-600/15"] { background-color: color-mix(in srgb, var(--c-accent) 15%, transparent) !important; }
+[class~="bg-blue-600/20"] { background-color: color-mix(in srgb, var(--c-accent) 20%, transparent) !important; }
+
+[class~="hover:bg-blue-500/35"]:hover {
+  background-color: color-mix(in srgb, var(--c-accent) 35%, transparent) !important;
+}
+
+[class~="border-blue-500/40"] { border-color: color-mix(in srgb, var(--c-accent) 40%, transparent) !important; }
+[class~="border-blue-500/50"] { border-color: color-mix(in srgb, var(--c-accent) 50%, transparent) !important; }
+[class~="border-blue-500/60"] { border-color: color-mix(in srgb, var(--c-accent) 60%, transparent) !important; }
+
+/* ── Blue text lightness variants ──────────────────────────────────────
+ *  `text-blue-100` and `text-blue-200` are meant to be *light* blue — which
+ *  is unreadable on a light surface. Map them onto the accent-text token,
+ *  which is theme-aware. */
+[class~="text-blue-100"] { color: var(--c-accent-text) !important; }
+[class~="text-blue-200"] { color: var(--c-accent-text) !important; }
+
+[class~="hover:text-blue-100"]:hover,
+[class~="hover:text-blue-200"]:hover { color: var(--c-accent-hover) !important; }
+
+/* Alpha-suffixed accent text: keep the accent hue, fold the opacity in. */
+[class~="text-blue-400/80"] { color: color-mix(in srgb, var(--c-accent) 80%, transparent) !important; }
+[class~="text-blue-300/70"] { color: color-mix(in srgb, var(--c-accent-text) 70%, transparent) !important; }
+[class~="text-blue-300/60"] { color: color-mix(in srgb, var(--c-accent-text) 60%, transparent) !important; }
+
+/* ── Dark scrim tints on small pills ───────────────────────────────────
+ *  `bg-black/20` and `bg-black/30` are used as subtle darkener layers on
+ *  pills (scripture toggle, etc.). On a light surface they look like a
+ *  black smudge; make them a soft neutral instead. */
+[class~="bg-black/20"] {
+  background-color: color-mix(in srgb, var(--c-text-strong) 8%, transparent) !important;
+}
+[class~="bg-black/30"] {
+  background-color: color-mix(in srgb, var(--c-text-strong) 12%, transparent) !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+ *  emoji-picker-react theming
+ *  ─────────────────────────────────────────────────────────────────────
+ *  The library has no knowledge of our theme system. It reads its own set
+ *  of CSS variables (`--epr-*`) defined on `.EmojiPickerReact`. Overriding
+ *  those here makes every picker in the app follow the active theme — the
+ *  `theme` prop becomes a redundant hint rather than the source of truth.
+ *  ═══════════════════════════════════════════════════════════════════════ */
+
+.EmojiPickerReact {
+  --epr-bg-color:               var(--c-surface) !important;
+  --epr-text-color:             var(--c-text) !important;
+  --epr-search-input-bg-color:  var(--c-bg) !important;
+  --epr-search-input-text-color: var(--c-text) !important;
+  --epr-picker-border-color:    var(--c-border) !important;
+  --epr-hover-bg-color:         var(--c-elevated) !important;
+  --epr-focus-bg-color:         var(--c-elevated) !important;
+  --epr-category-label-bg-color: var(--c-surface) !important;
+  --epr-category-label-text-color: var(--c-text-muted) !important;
+  --epr-category-icon-active-color: var(--c-accent) !important;
+  --epr-highlight-color:        var(--c-accent) !important;
+  --epr-search-border-color:    var(--c-border) !important;
+  --epr-skin-tone-picker-menu-color: var(--c-elevated) !important;
+  color: var(--c-text) !important;
+}
+
+/* The outer wrapper the library draws around the picker. */
+.EmojiPickerReact.epr-main,
+.EmojiPickerReact .epr-body,
+.EmojiPickerReact .epr-header {
+  background-color: var(--c-surface) !important;
+  border-color: var(--c-border) !important;
+  color: var(--c-text) !important;
+}
+
+/* Search input — the library styles the inner <input> separately. */
+.EmojiPickerReact .epr-search-container input,
+.EmojiPickerReact input.epr-search {
+  background-color: var(--c-bg) !important;
+  color: var(--c-text) !important;
+  border-color: var(--c-border) !important;
+}
+.EmojiPickerReact .epr-search-container input::placeholder {
+  color: var(--c-text-dim) !important;
+}
+
+/* Category headers ("Frequently Used", "Smileys & People", …). */
+.EmojiPickerReact .epr-category-label {
+  background-color: var(--c-surface) !important;
+  color: var(--c-text-muted) !important;
+}
+
+/* Emoji hover / focus rings. */
+.EmojiPickerReact button.epr-emoji:hover,
+.EmojiPickerReact button.epr-emoji.epr-emoji-hovered {
+  background-color: var(--c-elevated) !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+ *  Light-mode selection contrast
+ *  ─────────────────────────────────────────────────────────────────────
+ *  In dark mode, `bg-[#2a3136]` (#2a3136) on the sidebar (#161a1d) reads
+ *  as a clear highlight. In light mode it maps to --c-border (#e2e8f0),
+ *  which is nearly the same value as the sidebar's own surface — so the
+ *  "current item" indicator disappears.
+ *
+ *  Give the sidebar's selected state an accent tint in light/custom mode.
+ *  Scoped to descendants of the sidebar root (bg-[#161a1d]) so it doesn't
+ *  affect the BlockNote toolbar or dividers elsewhere.
+ *  ═══════════════════════════════════════════════════════════════════════ */
+
+html[data-theme="light"] [class~="bg-[#161a1d]"] [class~="bg-[#2a3136]"]:not(.h-px),
+html[data-theme="custom"] [class~="bg-[#161a1d]"] [class~="bg-[#2a3136]"]:not(.h-px) {
+  background-color: color-mix(in srgb, var(--c-accent) 16%, transparent) !important;
+}
+
+/* ── Folder label colors — light surfaces ─────────────────────────────
+ * The default folder colors are tuned for dark backgrounds. Whenever
+ * the theme's own `bg` color is bright (any light theme, any bright
+ * custom theme like Glassy), swap each to a much darker, higher-contrast
+ * version of the same hue so year / month labels stay readable.
+ *
+ * `theme-light-surface` is set by applyTheme() in theme.ts based on the
+ * luminance of the active theme's background color — not the theme's
+ * name — so it works for every preset and every custom theme. */
+body.theme-light-surface {
+  --c-folder-default: #1f2937;
+  --c-folder-gray: #1f2937;
+  --c-folder-brown: #5b2c0e;
+  --c-folder-orange: #7c2d12;
+  --c-folder-yellow: #713f12;
+  --c-folder-green: #14532d;
+  --c-folder-blue: #1e3a8a;
+  --c-folder-purple: #4c1d95;
+  --c-folder-pink: #831843;
+  --c-folder-red: #7f1d1d;
+  --c-folder-teal: #0f5f58;
+  --c-folder-gold: #6b4e08;
+}
+
+/* Rainbow folder / note label.
+ * Paints the glyphs themselves with a sliding red→…→violet gradient.
+ * -webkit-text-fill-color is the WebKit/Blink path; `color: transparent`
+ * covers Firefox. The theme-light-surface block above does NOT override
+ * this — the gradient is readable on both light and dark surfaces. */
+.folder-rainbow-text {
+  background-image: linear-gradient(
+    90deg,
+    #ff5e57 0%,
+    #ff9f40 14%,
+    #ffd93d 28%,
+    #5ece63 42%,
+    #46a0ff 56%,
+    #b16cff 70%,
+    #ff5e57 84%,
+    #ff5e57 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: folder-rainbow-shift 6s linear infinite;
+}
+
+@keyframes folder-rainbow-shift {
+  from { background-position:   0% center; }
+  to   { background-position: 200% center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folder-rainbow-text {
+    animation: none;
+  }
+}
+
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+ *  Theme background image
+ *  ─────────────────────────────────────────────────────────────────────
+ *  The image lives on a fixed, full-screen layer at z-index -1, behind
+ *  everything else. `#root` gets `isolation: isolate` so that negative
+ *  z-index stays contained within the app's own stacking context rather
+ *  than dropping behind the html element.
+ *  ═══════════════════════════════════════════════════════════════════════ */
+
+#root { isolation: isolate; }
+
+.theme-bg-layer,
+.theme-bg-overlay {
+  position: fixed;
+  inset: -60px; /* overshoot so blur never reveals transparent edges */
+  pointer-events: none;
+  z-index: -1;
+}
+
+.theme-bg-layer {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Make the outer shells transparent so the fixed layer beneath shows
+ *  through any translucent panel. Applies in BOTH scopes — the panel
+ *  rules below decide which panels actually become translucent. */
+body.theme-has-bg,
+body.theme-has-bg #root,
+body.theme-has-bg .app-shell {
+  background-color: transparent !important;
+}
+/* ── Content area — "whole app" scope, unified mode only ───────────────
+ *  `:not(.theme-separate-tints)` — this rule only runs when separate
+ *  tints is OFF. When it's on, the separate-tints block below takes over.
+ *  `.content-shell` — the rule only reaches into the content column,
+ *  never the sidebar and never any modal. */
+body:not(.theme-separate-tints).theme-scope-app.theme-has-bg .content-shell,
+body:not(.theme-separate-tints).theme-scope-app.theme-has-bg .content-shell [class~="bg-[#0f1315]"],
+body:not(.theme-separate-tints).theme-scope-app.theme-has-bg .content-shell [class~="bg-[#131819]"],
+body:not(.theme-separate-tints).theme-scope-app.theme-has-bg .content-shell [class~="bg-[#161a1d]"],
+body:not(.theme-separate-tints).theme-scope-app.theme-has-bg .content-shell [class~="bg-[#1a1e21]"],
+body:not(.theme-separate-tints).theme-scope-app.theme-has-bg .content-shell [class~="bg-[#1e2327]"] {
+  background-color: color-mix(
+    in srgb,
+    color-mix(
+      in srgb,
+      var(--c-content-tint) calc(100% - var(--c-overlay-intensity, 0%)),
+              var(--c-overlay-tint, transparent) var(--c-overlay-intensity, 0%)
+    ) var(--c-panel-opacity, 75%),
+                              transparent
+  ) !important;
+}
+
+/* ── Content area — sidebar-only scope, unified mode only ────────────── */
+body:not(.theme-separate-tints).theme-scope-sidebar.theme-has-bg .content-shell,
+body:not(.theme-separate-tints).theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#0f1315]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-bg) calc(100% - var(--c-overlay-intensity, 0%)),
+                              var(--c-overlay-tint, transparent) var(--c-overlay-intensity, 0%)
+  ) !important;
+}
+body:not(.theme-separate-tints).theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#131819]"],
+body:not(.theme-separate-tints).theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#161a1d]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-surface) calc(100% - var(--c-overlay-intensity, 0%)),
+                              var(--c-overlay-tint, transparent) var(--c-overlay-intensity, 0%)
+  ) !important;
+}
+body:not(.theme-separate-tints).theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#1a1e21]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-surface-alt) calc(100% - var(--c-overlay-intensity, 0%)),
+                              var(--c-overlay-tint, transparent) var(--c-overlay-intensity, 0%)
+  ) !important;
+}
+body:not(.theme-separate-tints).theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#1e2327]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-elevated) calc(100% - var(--c-overlay-intensity, 0%)),
+                              var(--c-overlay-tint, transparent) var(--c-overlay-intensity, 0%)
+  ) !important;
+}
+
+/* ── Sidebar — unified mode only ─────────────────────────────────────── */
+body:not(.theme-separate-tints).theme-has-bg .sidebar-shell,
+body:not(.theme-separate-tints).theme-has-bg .sidebar-shell [class~="bg-[#131819]"],
+body:not(.theme-separate-tints).theme-has-bg .sidebar-shell [class~="bg-[#161a1d]"],
+body:not(.theme-separate-tints).theme-has-bg .sidebar-shell [class~="bg-[#1a1e21]"],
+body:not(.theme-separate-tints).theme-has-bg .sidebar-shell [class~="bg-[#1e2327]"],
+body:not(.theme-separate-tints).theme-has-bg .sidebar-shell [class~="bg-[#2a3136]"]:not(.h-px) {
+  background-color: color-mix(
+    in srgb,
+    color-mix(
+      in srgb,
+      var(--c-sidebar-tint) calc(100% - var(--c-overlay-intensity, 0%)),
+              var(--c-overlay-tint, transparent) var(--c-overlay-intensity, 0%)
+    ) var(--c-sidebar-opacity, 75%),
+                              transparent
+  ) !important;
+}
+
+/* Position anchor for the sidebar shell */
+body.theme-has-bg .sidebar-shell {
+  position: relative;
+}
+body.theme-has-bg .sidebar-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ *  Separate tints mode
+ *  ─────────────────────────────────────────────────────────────────────
+ *  The intensity sliders ARE the alpha of the tint color. 0 % = panel is
+ *  transparent, 100 % = solid tint color.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+/* Sidebar tint — sidebar column only */
+body.theme-separate-tints.theme-has-bg .sidebar-shell,
+body.theme-separate-tints.theme-has-bg .sidebar-shell [class~="bg-[#131819]"],
+body.theme-separate-tints.theme-has-bg .sidebar-shell [class~="bg-[#161a1d]"],
+body.theme-separate-tints.theme-has-bg .sidebar-shell [class~="bg-[#1a1e21]"],
+body.theme-separate-tints.theme-has-bg .sidebar-shell [class~="bg-[#1e2327]"],
+body.theme-separate-tints.theme-has-bg .sidebar-shell [class~="bg-[#2a3136]"]:not(.h-px) {
+  background-color: color-mix(
+    in srgb,
+    var(--c-sidebar-tint) var(--c-sidebar-tint-intensity, 100%),
+                              transparent
+  ) !important;
+}
+
+/* Content tint — content column only, both scopes */
+body.theme-separate-tints.theme-scope-app.theme-has-bg .content-shell,
+body.theme-separate-tints.theme-scope-app.theme-has-bg .content-shell [class~="bg-[#0f1315]"],
+body.theme-separate-tints.theme-scope-app.theme-has-bg .content-shell [class~="bg-[#131819]"],
+body.theme-separate-tints.theme-scope-app.theme-has-bg .content-shell [class~="bg-[#161a1d]"],
+body.theme-separate-tints.theme-scope-app.theme-has-bg .content-shell [class~="bg-[#1a1e21]"],
+body.theme-separate-tints.theme-scope-app.theme-has-bg .content-shell [class~="bg-[#1e2327]"],
+body.theme-separate-tints.theme-scope-sidebar.theme-has-bg .content-shell,
+body.theme-separate-tints.theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#0f1315]"],
+body.theme-separate-tints.theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#131819]"],
+body.theme-separate-tints.theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#161a1d]"],
+body.theme-separate-tints.theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#1a1e21]"],
+body.theme-separate-tints.theme-scope-sidebar.theme-has-bg .content-shell [class~="bg-[#1e2327]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-content-tint) var(--c-content-tint-intensity, 100%),
+                              transparent
+  ) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ *  Settings / dialogs — data-opaque
+ *  ─────────────────────────────────────────────────────────────────────
+ *  Dialogs get their own color and opacity. No tint rule above requires
+ *  an ancestor beyond `.content-shell` or `.sidebar-shell`, and modals
+ *  live outside both — so nothing here can reach them. The `[data-opaque]
+ *  *` rule is a belt-and-suspenders reset that scrubs the tint variables
+ *  inside the modal subtree.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+[data-opaque] {
+  --c-panel-opacity: 100%;
+  --c-sidebar-opacity: 100%;
+  /* `--c-modal-opacity` is an *intensity*, not a panel alpha:
+   *   0 % → theme's normal `elevated` color
+   *   100 % → fully the chosen `--c-modal-color`
+   * The dialog stays fully opaque the whole time — the slider only
+   * changes how strongly the chosen color overrides the theme default. */
+  background-color: color-mix(
+    in srgb,
+    var(--c-elevated) calc(100% - var(--c-modal-opacity, 100%)),
+    var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)
+  ) !important;
+}
+
+/* Inner panels — header bar, left nav, dividers, popovers, etc.
+ * Each blends from its OWN base theme color toward the chosen modal
+ * color by `--c-modal-opacity`, so the whole dialog shifts together. */
+[data-opaque] [class~="bg-[#1e2327]"],
+[data-opaque] [class~="bg-[#21262a]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-elevated) calc(100% - var(--c-modal-opacity, 100%)),
+    var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)
+  ) !important;
+}
+[data-opaque] [class~="bg-[#1a1e21]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-surface-alt) calc(100% - var(--c-modal-opacity, 100%)),
+    var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)
+  ) !important;
+}
+[data-opaque] [class~="bg-[#161a1d]"],
+[data-opaque] [class~="bg-[#131819]"],
+[data-opaque] [class~="bg-[#141819]"],
+[data-opaque] [class~="bg-[#181c1f]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-surface) calc(100% - var(--c-modal-opacity, 100%)),
+    var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)
+  ) !important;
+}
+[data-opaque] [class~="bg-[#0f1315]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-bg) calc(100% - var(--c-modal-opacity, 100%)),
+    var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)
+  ) !important;
+}
+[data-opaque] [class~="bg-[#2a3136]"]:not(.h-px) {
+  background-color: color-mix(
+    in srgb,
+    var(--c-border) calc(100% - var(--c-modal-opacity, 100%)),
+    var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)
+  ) !important;
+}
+[data-opaque] [class~="bg-[#30363d]"],
+[data-opaque] [class~="bg-[#343c42]"] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-border-light) calc(100% - var(--c-modal-opacity, 100%)),
+    var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)
+  ) !important;
+}
+
+[data-opaque],
+[data-opaque] * {
+  --c-content-tint: transparent;
+  --c-sidebar-tint: transparent;
+  --c-overlay-tint: transparent;
+}
+
+/* Make the block drag handle (⋮⋮) larger and always visible so it's easier to click */
+.bn-side-menu {
+  opacity: 1 !important;
+  padding-right: 8px !important;
+}
+
+.bn-side-menu button {
+  width: 24px !important;
+  height: 24px !important;
+  cursor: grab !important;
+}
+
+.bn-side-menu button:active {
+  cursor: grabbing !important;
+}
+
+/* react-easy-crop styles */
+.reactEasyCrop_Container {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  cursor: move;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.reactEasyCrop_Image,
+.reactEasyCrop_Video {
+  will-change: transform;
+}
+.reactEasyCrop_Contain {
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  position: absolute;
+  top: 0; bottom: 0; left: 0; right: 0;
+}
+.reactEasyCrop_Cover_Horizontal {
+  width: 100%;
+  height: auto;
+}
+.reactEasyCrop_Cover_Vertical {
+  width: auto;
+  height: 100%;
+}
+.reactEasyCrop_CropArea {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-sizing: border-box;
+  box-shadow: 0 0 0 9999em rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+/* react-image-crop styles */
+.ReactCrop {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  cursor: crosshair;
+  overflow: hidden;
+  max-width: 100%;
+  max-height: 100%;
+  height: fit-content;
+  margin: auto;
+}
+.ReactCrop--disabled {
+  cursor: inherit;
+}
+.ReactCrop__child-wrapper {
+  display: flex;
+  overflow: hidden;
+  max-height: inherit;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+}
+.ReactCrop__child-wrapper > img,
+.ReactCrop__child-wrapper > video {
+  display: block;
+  max-width: 100%;
+  max-height: inherit;
+  object-fit: contain;
+}
+.ReactCrop__crop-selection {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate3d(0, 0, 0);
+  cursor: move;
+  box-shadow: 0 0 0 9999em rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  border: 1px dashed #fff;
+}
+.ReactCrop__drag-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background-color: #fff;
+  border: 1px solid #000;
+  border-radius: 50%;
+}
+.ReactCrop__drag-handle::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  content: "";
+}
+.ReactCrop__drag-handle.ord-nw {
+  top: -5px;
+  left: -5px;
+  cursor: nw-resize;
+}
+.ReactCrop__drag-handle.ord-n {
+  top: -5px;
+  left: 50%;
+  margin-left: -5px;
+  cursor: n-resize;
+}
+.ReactCrop__drag-handle.ord-ne {
+  top: -5px;
+  right: -5px;
+  cursor: ne-resize;
+}
+.ReactCrop__drag-handle.ord-e {
+  top: 50%;
+  right: -5px;
+  margin-top: -5px;
+  cursor: e-resize;
+}
+.ReactCrop__drag-handle.ord-se {
+  bottom: -5px;
+  right: -5px;
+  cursor: se-resize;
+}
+.ReactCrop__drag-handle.ord-s {
+  bottom: -5px;
+  left: 50%;
+  margin-left: -5px;
+  cursor: s-resize;
+}
+.ReactCrop__drag-handle.ord-sw {
+  bottom: -5px;
+  left: -5px;
+  cursor: sw-resize;
+}
+.ReactCrop__drag-handle.ord-w {
+  top: 50%;
+  left: -5px;
+  margin-top: -5px;
+  cursor: w-resize;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ *  Native Selects — Ultimate Override
+ *  WebView2 ignores background-color on <select> unless we force
+ *  appearance: none. This fixes both the black button and the white popup.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+select {
+  /* 1. Strip the native OS button */
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+
+  /* 2. Restore padding and font size so it doesn't shrink */
+  font-family: inherit !important;
+  font-size: 0.75rem !important; /* Matches text-xs */
+  line-height: 1.25rem !important;
+  padding: 0.375rem 2rem 0.375rem 0.75rem !important; /* py-1.5, px-3, right side for arrow */
+
+  /* 3. Force theme colors */
+  background-color: var(--c-elevated) !important;
+  color: var(--c-text) !important;
+  border: 1px solid var(--c-border) !important;
+  border-radius: 0.375rem !important;
+
+  /* 4. Manually draw the dropdown arrow */
+  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%239ca3af%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 0.65rem auto !important;
+}
+
+/* 5. Force the dropdown menu to be dark */
+select option,
+select optgroup {
+  background-color: var(--c-elevated) !important;
+  color: var(--c-text) !important;
+  padding: 0.5rem !important;
+}
+
+select option:checked,
+select option:hover {
+  background-color: var(--c-accent) !important;
+  color: #ffffff !important;
+}
+
+/* 5. Light mode overrides */
+body.theme-light-surface select {
+  background-color: var(--c-surface) !important;
+  color-scheme: light !important;
+  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%234b5563%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+
+body.theme-light-surface select option {
+  background-color: var(--c-elevated) !important;
+  color: var(--c-text) !important;
+}
+
+/* 6. Date and Color inputs */
+input[type="date"],
+input[type="color"] {
+  color-scheme: dark !important;
+}
+body.theme-light-surface input[type="date"],
+body.theme-light-surface input[type="color"] {
+  color-scheme: light !important;
+}
+
+/* Spell check squiggle */
+.spell-error {
+  text-decoration: underline wavy #f87171 !important;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+  cursor: context-menu;
+}
+.spell-error:hover {
+  background-color: rgba(248, 113, 113, 0.1);
+}
+
+/* Find and Replace Highlights */
+.search-match {
+  background-color: rgba(59, 130, 246, 0.3);
+  border-radius: 2px;
+  color: inherit;
+}
+
+.search-match-current {
+  background-color: rgba(249, 115, 22, 0.6); /* Orange */
+  border-radius: 2px;
+  color: inherit;
+}
+
+/* ── Opaque popups inside the tinted shells ───────────────────────────
+ * Beats the .content-shell / .sidebar-shell tint rules by repeating a
+ * body class. Covers anything tagged data-opaque and any fixed or absolute
+ * menus using the elevated/surface backgrounds. Must stay LAST in the file. */
+:is(body.theme-has-bg.theme-has-bg.theme-has-bg.theme-has-bg)
+  :is([data-opaque], .fixed[class~="bg-[#1e2327]"], .absolute[class~="bg-[#1e2327]"]) {
+  background-color: color-mix(
+    in srgb,
+    var(--c-elevated) calc(100% - var(--c-modal-opacity, 100%)),
+    var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)
+  ) !important;
+}
+
+:is(body.theme-has-bg.theme-has-bg.theme-has-bg.theme-has-bg)
+  :is([data-opaque], .fixed[class~="bg-[#161a1d]"], .absolute[class~="bg-[#161a1d]"]) {
+  background-color: color-mix(
+    in srgb,
+    var(--c-surface) calc(100% - var(--c-modal-opacity, 100%)),
+    var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)
+  ) !important;
+}
+
+:is(body.theme-has-bg.theme-has-bg.theme-has-bg.theme-has-bg)
+  :is([data-opaque], .fixed[class~="bg-[#1e2327]"], .absolute[class~="bg-[#1e2327]"], .fixed[class~="bg-[#161a1d]"], .absolute[class~="bg-[#161a1d]"])
+  :is([class~="bg-[#1e2327]"], [class~="bg-[#21262a]"]) {
+  background-color: color-mix(in srgb, var(--c-elevated) calc(100% - var(--c-modal-opacity, 100%)), var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)) !important;
+}
+:is(body.theme-has-bg.theme-has-bg.theme-has-bg.theme-has-bg)
+  :is([data-opaque], .fixed[class~="bg-[#1e2327]"], .absolute[class~="bg-[#1e2327]"], .fixed[class~="bg-[#161a1d]"], .absolute[class~="bg-[#161a1d]"])
+  [class~="bg-[#1a1e21]"] {
+  background-color: color-mix(in srgb, var(--c-surface-alt) calc(100% - var(--c-modal-opacity, 100%)), var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)) !important;
+}
+:is(body.theme-has-bg.theme-has-bg.theme-has-bg.theme-has-bg)
+  :is([data-opaque], .fixed[class~="bg-[#1e2327]"], .absolute[class~="bg-[#1e2327]"], .fixed[class~="bg-[#161a1d]"], .absolute[class~="bg-[#161a1d]"])
+  :is([class~="bg-[#161a1d]"], [class~="bg-[#131819]"]) {
+  background-color: color-mix(in srgb, var(--c-surface) calc(100% - var(--c-modal-opacity, 100%)), var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)) !important;
+}
+:is(body.theme-has-bg.theme-has-bg.theme-has-bg.theme-has-bg)
+  :is([data-opaque], .fixed[class~="bg-[#1e2327]"], .absolute[class~="bg-[#1e2327]"], .fixed[class~="bg-[#161a1d]"], .absolute[class~="bg-[#161a1d]"])
+  [class~="bg-[#0f1315]"] {
+  background-color: color-mix(in srgb, var(--c-bg) calc(100% - var(--c-modal-opacity, 100%)), var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)) !important;
+}
+:is(body.theme-has-bg.theme-has-bg.theme-has-bg.theme-has-bg)
+  :is([data-opaque], .fixed[class~="bg-[#1e2327]"], .absolute[class~="bg-[#1e2327]"], .fixed[class~="bg-[#161a1d]"], .absolute[class~="bg-[#161a1d]"])
+  [class~="bg-[#2a3136]"]:not(.h-px) {
+  background-color: color-mix(in srgb, var(--c-border) calc(100% - var(--c-modal-opacity, 100%)), var(--c-modal-color, var(--c-elevated)) var(--c-modal-opacity, 100%)) !important;
+}
+
+/* ── Dropdown / context menus ──────────────────────────────────────────
+ * Menus tagged data-menu get their own opacity so they stay readable on
+ * top of a background image. The repeated attribute selector is only
+ * there to out-rank the sidebar/content translucency rules above. */
+html body.theme-has-bg [data-menu][data-menu][data-menu][data-menu] {
+  background-color: color-mix(
+    in srgb,
+    var(--c-elevated) var(--c-menu-opacity, 100%),
+                              transparent
+  ) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* Ensure absolute/fixed elements with bg-[#161a1d] also respect the menu opacity if needed */
+:is(body.theme-has-bg.theme-has-bg.theme-has-bg.theme-has-bg)
+  :is([data-menu]) {
+  background-color: color-mix(
+    in srgb,
+    var(--c-elevated) var(--c-menu-opacity, 100%),
+    transparent
+  ) !important;
+}
+
+/* ── BlockNote colors: true rainbow, not pastel ───────────────────── */
+
+/* Dark mode */
+.bn-container[data-color-scheme="dark"] {
+  /* Text */
+  --bn-colors-highlights-red-text:    #ff0000 !important;
+  --bn-colors-highlights-orange-text: #ff8000 !important;
+  --bn-colors-highlights-yellow-text: #ffee00 !important;
+  --bn-colors-highlights-green-text:  #00d000 !important;
+  --bn-colors-highlights-blue-text:   #0080ff !important;
+  --bn-colors-highlights-purple-text: #9d00ff !important;
+  --bn-colors-highlights-pink-text:   #ff1493 !important;
+  --bn-colors-highlights-brown-text:  #b5651d !important;
+  --bn-colors-highlights-gray-text:   #a0a0a0 !important;
+
+  /* Highlights (solid, deep enough that white text stays readable) */
+  --bn-colors-highlights-red-background:    #b00000 !important;
+  --bn-colors-highlights-orange-background: #c75a00 !important;
+  --bn-colors-highlights-yellow-background: #a68f00 !important;
+  --bn-colors-highlights-green-background:  #008a00 !important;
+  --bn-colors-highlights-blue-background:   #0050c8 !important;
+  --bn-colors-highlights-purple-background: #6a00b8 !important;
+  --bn-colors-highlights-pink-background:   #c4106a !important;
+  --bn-colors-highlights-brown-background:  #6b3a10 !important;
+  --bn-colors-highlights-gray-background:   #4a4a4a !important;
+}
+
+/* Light mode */
+.bn-container[data-color-scheme="light"] {
+  /* Text (yellow is darkened so it's readable on white) */
+  --bn-colors-highlights-red-text:    #e00000 !important;
+  --bn-colors-highlights-orange-text: #f06000 !important;
+  --bn-colors-highlights-yellow-text: #d4a800 !important;
+  --bn-colors-highlights-green-text:  #00a000 !important;
+  --bn-colors-highlights-blue-text:   #0060e0 !important;
+  --bn-colors-highlights-purple-text: #7a00d4 !important;
+  --bn-colors-highlights-pink-text:   #e0107a !important;
+  --bn-colors-highlights-brown-text:  #8b4513 !important;
+  --bn-colors-highlights-gray-text:   #606060 !important;
+
+  /* Highlights */
+  --bn-colors-highlights-red-background:    #ff6666 !important;
+  --bn-colors-highlights-orange-background: #ffa040 !important;
+  --bn-colors-highlights-yellow-background: #ffe94d !important;
+  --bn-colors-highlights-green-background:  #55e055 !important;
+  --bn-colors-highlights-blue-background:   #5aa0ff !important;
+  --bn-colors-highlights-purple-background: #b866ff !important;
+  --bn-colors-highlights-pink-background:   #ff70b8 !important;
+  --bn-colors-highlights-brown-background:  #c8895a !important;
+  --bn-colors-highlights-gray-background:   #b0b0b0 !important;
+}
+
+/* ── BlockNote Links ──────────────────────────────────────────────────
+   Force BlockNote to respect our blue link styles and stop it from
+   rendering them as plain gray text. */
+.ProseMirror a,
+.bn-editor a,
+a[data-inline-content-type="link"] {
+  color: #60a5fa !important; /* The nice Tailwind blue */
+  text-decoration: underline !important;
+  text-decoration-color: rgba(96, 165, 250, 0.4) !important;
+  text-underline-offset: 3px !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+}
+
+.ProseMirror a:hover,
+.bn-editor a:hover,
+a[data-inline-content-type="link"]:hover {
+  color: #93c5fd !important; /* Lighter blue on hover */
+  text-decoration-color: rgba(147, 197, 253, 0.8) !important;
+}
+
+/* Images fill the document unless a width was explicitly set */
+.bn-block-content[data-content-type="image"]:not([data-preview-width]) .bn-file-block-content-wrapper,
+.bn-block-content[data-content-type="image"]:not([data-preview-width]) .bn-file-and-caption-wrapper,
+.bn-block-content[data-content-type="image"]:not([data-preview-width]) .bn-visual-media-wrapper {
+  width: 100% !important;
+}
+.bn-block-content[data-content-type="image"]:not([data-preview-width]) .bn-visual-media {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+}

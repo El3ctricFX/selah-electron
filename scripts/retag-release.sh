@@ -10,6 +10,9 @@
 
 set -euo pipefail
 
+# Jump to the repo root regardless of where this script is invoked from.
+cd "$(dirname "$0")/.."
+
 # ── Version: arg or prompt ─────────────────────────────────────────────
 if [ $# -ge 1 ]; then
   VERSION="$1"

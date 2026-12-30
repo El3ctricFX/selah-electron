@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Jump to the repo root regardless of where this script is invoked from.
+cd "$(dirname "$0")/.."
+
 if [ $# -ne 1 ]; then
   echo "usage: $0 <version>"
   exit 1

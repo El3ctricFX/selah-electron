@@ -78,8 +78,8 @@ export function normalizeUrlInput(raw: string): string {
   const t = raw.trim();
   if (!t) return t;
   if (/^https?:\/\//i.test(t)) return t;
-  if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(t)) return `https://${t}`;
-  return t;
+    if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(t)) return `https://${t}`;
+      return t;
 }
 
 /**
@@ -258,7 +258,7 @@ async function fetchInstagramMetadata(
   // beyond the URL itself.
   const rustTitle = rust?.title?.trim() || "";
   const rustUsefulTitle =
-    rustTitle && rustTitle !== canonicalUrl && !rustTitle.startsWith("http");
+  rustTitle && rustTitle !== canonicalUrl && !rustTitle.startsWith("http");
 
   const rustHasImage = !!rust?.image;
   const rustHasIcon = !!rust?.icon;
@@ -306,9 +306,9 @@ export async function fetchEnrichedMetadata(
   const rust = await fetchViaRust(canonical);
   const rustTitle = rust?.title?.trim() || "";
   const rustUseful =
-    rustTitle &&
-    rustTitle !== canonical &&
-    !rustTitle.startsWith("http");
+  rustTitle &&
+  rustTitle !== canonical &&
+  !rustTitle.startsWith("http");
 
   if (rustUseful || rust?.image) {
     return {

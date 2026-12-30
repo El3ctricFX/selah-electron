@@ -1361,3 +1361,9 @@ a[data-inline-content-type="link"]:hover {
   max-width: 100% !important;
   height: auto !important;
 }
+
+/* Never show the node-selection highlight on a bookmark/embed */
+.bn-block-content[data-content-type="bookmark"].ProseMirror-selectednode > *,
+.ProseMirror-selectednode > .bn-block-content[data-content-type="bookmark"] > * {
+  outline: none !important;
+}

@@ -27,11 +27,11 @@ type Provider = {
 };
 
 const PROVIDERS: Provider[] = [
-  // YouTube: iframe loads but Error 153 in production. Bookmark card only.
+  // YouTube needs a Referer header (else Error 153); electron/main.cjs adds it.
   {
     id: "youtube",
     label: "YouTube",
-    reliable: false,
+    reliable: true,
     match:
       /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/,
     build: (m) => ({

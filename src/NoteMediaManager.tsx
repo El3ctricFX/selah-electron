@@ -5,7 +5,7 @@ import { readDir, readFile, readTextFile, stat, exists } from "@tauri-apps/plugi
 import { join } from "@tauri-apps/api/path";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import {
-    X, Loader2, Trash2, Plus, MinusCircle, Wrench, Copy, FileText,
+    X, Loader2, Trash2, MinusCircle, Plus, Wrench, Copy, FileText,
     AlertTriangle, RefreshCw, Image as ImageIcon, EyeOff, Search,
 } from "lucide-react";
 import { assetsDirForNote } from "./imageAssets";
@@ -500,12 +500,6 @@ export default function NoteMediaManager() {
         await writeFileAtomic(path, serializeNoteFile(frontmatter, body.replace(/\s+$/, "") + "\n\n" + md + "\n"));
         window.dispatchEvent(new CustomEvent("note-rewritten", { detail: { path } }));
         window.dispatchEvent(new CustomEvent("file-changed", { detail: { path } }));
-    });
-
-    const removeFromNote = (f: FileInfo) =>
-    run("Removing from note…", async () => {
-        if (!path) return;
-        if (!(await removeFileRefsFromNote(path, f.name))) throw new Error(notInBody);
     });
 
         const deleteFile = async (f: FileInfo) => {
@@ -1005,19 +999,14 @@ export default function NoteMediaManager() {
                         )}
                         </div>
                         <div className="absolute inset-x-0 top-0 aspect-square bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
-                        {!f.used ? (
+                        {!f.used && (
                             <button disabled={!!busy} onClick={() => void addToNote(f)}
                             className="p-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white" title="Add to the end of the note">
                             <Plus size={13} />
                             </button>
-                        ) : (
-                            <button disabled={!!busy} onClick={() => void removeFromNote(f)}
-                            className="p-1.5 rounded bg-black/70 hover:bg-black text-white" title="Remove from the note (keeps the file)">
-                            <MinusCircle size={13} />
-                            </button>
                         )}
                         <button disabled={!!busy} onClick={() => void deleteFile(f)}
-                        className="p-1.5 rounded bg-black/70 hover:bg-red-600 text-white" title="Move file to trash">
+                        className="p-1.5 rounded bg-black/70 hover:bg-red-600 text-white" title={f.used ? "Remove from note and move to trash" : "Move file to trash"}>
                         <Trash2 size={13} />
                         </button>
                         </div>

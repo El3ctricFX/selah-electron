@@ -2,6 +2,7 @@
 const fsp = require("node:fs/promises"), path = require("node:path");
 const { spawn, execFile } = require("node:child_process");
 const running = new Map();
+const trash = require("./trash.cjs");
 const linkMetadata = require("./links.cjs");
 const { copiedText, copiedPng } = require("./clipboard.cjs");
 const assetUrl = (p) => "asset://localhost/" + encodeURIComponent(p);
@@ -10,7 +11,7 @@ const duration = (file) => new Promise((done) => execFile("ffprobe", ["-v", "err
 
 module.exports = {
   ensure_dir: async ({ path: p }, { check }) => { await fsp.mkdir(check(p), { recursive: true }); },
-  move_to_trash: ({ path: p }, { check, shell }) => shell.trashItem(check(p)),
+  move_to_trash: ({ path: p }, { check, shell }) => trash(shell, check(p)),
   open_new_window: ({ vault }, { createWindow }) => createWindow(vault),
   serve_video_url: ({ path: p }, { check }) => assetUrl(check(p)),
   read_clipboard_uri_list: () => copiedText(),

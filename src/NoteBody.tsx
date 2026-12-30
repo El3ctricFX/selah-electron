@@ -4292,7 +4292,16 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       if (action === "note-and-disk" && url) {
         const abs = resolvePendingAssetUrl(url, path);
         if (abs) {
-          await deleteImageFromNoteAssets(abs, path);
+          const moved = await deleteImageFromNoteAssets(abs, path);
+          if (!moved && canDeleteFromDisk) window.alert("Couldn't move the file to the trash. It is still in this note's assets folder.");
+          // With proxies on, the note points at a small copy: trash the original and thumbnail too.
+          const file = abs.replace(/\\/g, "/");
+          const proxy = file.match(/^(.*)\/proxy\/([^/]+)\.webp$/i);
+          if (moved && proxy) {
+            for (const extra of [`${proxy[1]}/${proxy[2]}`, `${proxy[1]}/proxy/thumb/${proxy[2]}.webp`]) {
+              await deleteImageFromNoteAssets(extra, path);
+            }
+          }
         }
       }
 
@@ -5920,7 +5929,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
             ? "The image was removed from this note."
             : "The file was removed from this note."}
             {canDeleteFromDisk
-              ? " Do you also want to delete the file from disk?"
+              ? " Removing it also moves the file to the trash."
               : " This file isn't stored in this note's folder, so it can only be removed from the note."}
               </p>
 
@@ -5931,19 +5940,21 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
               >
               Cancel — keep file in note
               </button>
+              {!canDeleteFromDisk && (
               <button
               onClick={() => resolveImageDelete("note-only")}
               className="w-full text-xs px-3 py-2 rounded bg-[#2a3136] hover:bg-[#30363d] text-gray-100 transition-colors cursor-pointer"
               >
-              Remove from note, keep file
+              Remove from note
               </button>
+              )}
               {canDeleteFromDisk && (
                 <button
                 onClick={() => resolveImageDelete("note-and-disk")}
                 className="w-full flex items-center justify-center gap-1.5 text-xs px-3 py-2 rounded bg-red-600/90 hover:bg-red-500 text-white transition-colors cursor-pointer"
                 >
                 <Trash2 size={12} />
-                Remove from note &amp; move file to trash
+                Remove from note
                 </button>
               )}
               </div>

@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: x64
+            unpacked: linux-unpacked
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            unpacked: linux-arm64-unpacked
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder rpm ruby ruby-dev
+      # the fpm that electron-builder downloads doesn't run on ARM
+      - if: matrix.arch == 'arm64'
+        run: |
+          sudo gem install fpm
+          echo "USE_SYSTEM_FPM=true" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build
+      - run: npx --yes electron-builder --linux dir AppImage deb rpm --${{ matrix.arch }} --publish never
+      - name: Build the Flatpak
+        run: |
+          if [ "${{ matrix.unpacked }}" != "linux-unpacked" ]; then
+            mv "release/${{ matrix.unpacked }}" release/linux-unpacked
+          fi
+          VERSION=$(node -p "require('./package.json').version")
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build-dir flatpak/io.github.el3ctricfx.selah.yml
+          flatpak build-bundle repo "release/Selah_${VERSION}_$(uname -m).flatpak" io.github.el3ctricfx.selah --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.arch }}
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+            release/*.flatpak
+          if-no-files-found: error
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win msi --x64
+            file: msi
+          - os: macos-latest
+            target: --mac dmg --universal
+            file: dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx --yes electron-builder ${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: release/*.${{ matrix.file }}
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" files/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false
+          else
+            gh release create "$GITHUB_REF_NAME" files/* --title "Selah $GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi

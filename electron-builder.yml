@@ -1,0 +1,22 @@
+appId: io.github.el3ctricfx.selah
+productName: Selah
+icon: public/logo.png
+artifactName: Selah_${version}_${arch}.${ext}
+directories:
+  output: release
+files:
+  - dist/**
+  - electron/**
+  - package.json
+  - "!node_modules/**"
+extraMetadata:
+  description: A local-first journaling and note-taking app
+  homepage: https://github.com/El3ctricFX/selah-electron
+  author:
+    name: El3ctricFX
+    email: 173574107+El3ctricFX@users.noreply.github.com
+linux:
+  executableName: selah
+  category: Office
+mac:
+  category: public.app-category.productivity

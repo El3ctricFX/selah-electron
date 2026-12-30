@@ -32,17 +32,20 @@ export const getCurrentWindow = () => ({
     const send = (type: string, ev: DragEvent, paths: string[]) =>
       fn({ payload: { type, paths, position: { x: ev.clientX * devicePixelRatio, y: ev.clientY * devicePixelRatio } } });
     const isFile = (ev: DragEvent) => ev.dataTransfer?.types.includes("Files");
-    const over = (ev: DragEvent) => { if (isFile(ev)) { ev.preventDefault(); send("over", ev, []); } };
+    // Keep file drags away from the editor, or it draws its own drop bar that lingers.
+    const over = (ev: DragEvent) => { if (isFile(ev)) { ev.preventDefault(); ev.stopPropagation(); send("over", ev, []); } };
     const leave = (ev: DragEvent) => { if (!ev.relatedTarget) send("leave", ev, []); };
     const drop = (ev: DragEvent) => {
       if (!isFile(ev)) return;
       ev.preventDefault(); ev.stopPropagation();
       send("drop", ev, (window as any).electron.pathsOf(Array.from(ev.dataTransfer!.files)));
     };
+    window.addEventListener("dragenter", over, true);
     window.addEventListener("dragover", over, true);
     window.addEventListener("dragleave", leave, true);
     window.addEventListener("drop", drop, true);
     return () => {
+      window.removeEventListener("dragenter", over, true);
       window.removeEventListener("dragover", over, true);
       window.removeEventListener("dragleave", leave, true);
       window.removeEventListener("drop", drop, true);

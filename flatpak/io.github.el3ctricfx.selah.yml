@@ -1,0 +1,41 @@
+# Packages the Electron build from release/linux-unpacked
+app-id: io.github.el3ctricfx.selah
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '25.08'
+command: selah
+separate-locales: false
+
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=home
+  - --share=network
+
+modules:
+  - name: selah
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/selah
+      - cp -a app/. /app/selah/
+      - install -Dm755 selah.sh /app/bin/selah
+      - ffmpeg -y -i logo.png -vf "scale=256:256:force_original_aspect_ratio=decrease,pad=256:256:(ow-iw)/2:(oh-ih)/2:color=black@0" icon.png
+      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/io.github.el3ctricfx.selah.png
+      - install -Dm644 io.github.el3ctricfx.selah.desktop /app/share/applications/io.github.el3ctricfx.selah.desktop
+    sources:
+      - type: dir
+        path: ../release/linux-unpacked
+        dest: app
+      - type: file
+        path: ../public/logo.png
+      - type: file
+        path: io.github.el3ctricfx.selah.desktop
+      - type: script
+        dest-filename: selah.sh
+        commands:
+          - exec zypak-wrapper /app/selah/selah "$@"

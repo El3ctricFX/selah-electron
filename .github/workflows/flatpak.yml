@@ -1,0 +1,30 @@
+name: Flatpak
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx --yes electron-builder --linux dir --publish never -c.directories.output=release -c.linux.executableName=selah
+      - run: sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder
+      - run: flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - run: flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build-dir flatpak/io.github.el3ctricfx.selah.yml
+      - run: flatpak build-bundle repo Selah.flatpak io.github.el3ctricfx.selah --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Selah-flatpak
+          path: Selah.flatpak

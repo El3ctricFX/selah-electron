@@ -1,7 +1,9 @@
-const { app, BrowserWindow, dialog, ipcMain, shell, clipboard, protocol } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, shell, clipboard, protocol, session } = require("electron");
 const fs = require("node:fs"), fsp = fs.promises, path = require("node:path");
 const { Readable } = require("node:stream");
+const { fileURLToPath } = require("node:url");
 const commands = require("./commands.cjs");
+const { copiedText } = require("./clipboard.cjs");
 
 protocol.registerSchemesAsPrivileged(["app", "asset"].map((scheme) => ({ scheme, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } })));
 
@@ -19,18 +21,24 @@ function check(p) {
   return full;
 }
 
+// A file you copied in your file manager can be read (never changed) from anywhere.
+async function checkSource(p) {
+  const copied = (await copiedText()).split(/\r?\n/).filter((l) => l.startsWith("file://")).map((l) => { try { return fileURLToPath(l.trim()); } catch { return null; } });
+  return copied.includes(path.resolve(p)) ? path.resolve(p) : check(p);
+}
+
 const api = {
-  readTextFile: (p) => fsp.readFile(check(p), "utf8"),
-  readFile: (p) => fsp.readFile(check(p)),
+  readTextFile: async (p) => fsp.readFile(await checkSource(p), "utf8"),
+  readFile: async (p) => fsp.readFile(await checkSource(p)),
   writeTextFile: (p, data, o) => fsp.writeFile(check(p), data, { flag: o?.append ? "a" : "w" }),
   writeFile: (p, data, o) => fsp.writeFile(check(p), data, { flag: o?.append ? "a" : "w" }),
   mkdir: async (p, o) => { await fsp.mkdir(check(p), { recursive: !!o?.recursive }); },
   remove: (p, o) => (o?.recursive ? fsp.rm(check(p), { recursive: true }) : fsp.lstat(check(p)).then((s) => (s.isDirectory() ? fsp.rmdir(p) : fsp.unlink(p)))),
   rename: (a, b) => fsp.rename(check(a), check(b)),
-  copyFile: (a, b) => fsp.copyFile(check(a), check(b)),
-  exists: (p) => fsp.access(check(p)).then(() => true, () => false),
+  copyFile: async (a, b) => fsp.copyFile(await checkSource(a), check(b)),
+  exists: async (p) => fsp.access(await checkSource(p)).then(() => true, () => false),
   readDir: async (p) => (await fsp.readdir(check(p), { withFileTypes: true })).map((e) => ({ name: e.name, isDirectory: e.isDirectory(), isFile: e.isFile(), isSymlink: e.isSymbolicLink() })),
-  stat: async (p) => { const s = await fsp.stat(check(p)); return { size: s.size, mtime: s.mtime, atime: s.atime, birthtime: s.birthtime, isFile: s.isFile(), isDirectory: s.isDirectory(), isSymlink: false }; },
+  stat: async (p) => { const s = await fsp.stat(await checkSource(p)); return { size: s.size, mtime: s.mtime, atime: s.atime, birthtime: s.birthtime, isFile: s.isFile(), isDirectory: s.isDirectory(), isSymlink: false }; },
   join: (...parts) => path.join(...parts),
   getVersion: () => app.getVersion(),
   openUrl: (u) => { if (!/^(https?|mailto):/i.test(u)) throw new Error("Blocked link"); return shell.openExternal(u); },
@@ -98,6 +106,8 @@ function createWindow(vault) {
 }
 
 app.whenReady().then(() => {
+  // YouTube refuses to play embeds that arrive without a web referrer.
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ["https://www.youtube.com/*", "https://www.youtube-nocookie.com/*"] }, (d, done) => done({ requestHeaders: { ...d.requestHeaders, Referer: d.requestHeaders.Referer || "https://io.github.el3ctricfx.selah/" } }));
   try { allowed = JSON.parse(fs.readFileSync(store(), "utf8")); } catch {}
   const dist = path.join(__dirname, "../dist");
   protocol.handle("app", (req) => {

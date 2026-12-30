@@ -2,6 +2,8 @@
 const fsp = require("node:fs/promises"), path = require("node:path");
 const { spawn, execFile } = require("node:child_process");
 const running = new Map();
+const linkMetadata = require("./links.cjs");
+const { copiedText, copiedPng } = require("./clipboard.cjs");
 const assetUrl = (p) => "asset://localhost/" + encodeURIComponent(p);
 const get = (url) => fetch(url, { signal: AbortSignal.timeout(10000), headers: { "User-Agent": "Mozilla/5.0 Selah/1.0" } });
 const duration = (file) => new Promise((done) => execFile("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], (err, out) => done(err ? 0 : Number(out) || 0)));
@@ -11,24 +13,21 @@ module.exports = {
   move_to_trash: ({ path: p }, { check, shell }) => shell.trashItem(check(p)),
   open_new_window: ({ vault }, { createWindow }) => createWindow(vault),
   serve_video_url: ({ path: p }, { check }) => assetUrl(check(p)),
-  read_clipboard_uri_list: (_a, { clipboard }) => clipboard.readBuffer("text/uri-list").toString(),
-  read_clipboard_image_png: (_a, { clipboard }) => { const i = clipboard.readImage(); return i.isEmpty() ? null : [...i.toPNG()]; },
+  read_clipboard_uri_list: () => copiedText(),
+  read_clipboard_image_png: () => copiedPng(),
   fetch_bible_verse: async ({ reference }) => {
-    const r = await get(`https://bible-api.com/${encodeURIComponent(reference.trim())}?translation=kjv`);
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || "Lookup failed");
-    return { reference: j.reference, text: j.text.trim(), translation_name: j.translation_name };
+    const ref = reference.trim();
+    if (!ref) throw new Error("Empty reference");
+    const r = await get(`https://bible-api.com/${encodeURIComponent(ref)}?translation=kjv`);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || `Lookup failed (HTTP ${r.status})`);
+    // One "number text" line per verse; the source has printed line breaks inside verses.
+    const flat = (t) => (t || "").split(/\s+/).filter(Boolean).join(" ");
+    const text = Array.isArray(j.verses) ? j.verses.map((v) => `${v.verse} ${flat(v.text)}`).join("\n") : flat(j.text);
+    if (!text.trim()) throw new Error(`No text returned for '${ref}'`);
+    return { reference: j.reference || ref, text, translation_name: j.translation_name || "King James Version" };
   },
-  fetch_link_metadata: async ({ url }) => {
-    if (!/^https?:/i.test(url)) throw new Error("Only web links");
-    const html = await (await get(url)).text();
-    const meta = (key) => {
-      const tag = (html.match(/<meta[^>]*>/gi) || []).find((t) => new RegExp(`(property|name)=["']${key}["']`, "i").test(t));
-      return tag?.match(/content=("([^"]*)"|'([^']*)')/i)?.slice(2).find(Boolean)?.replace(/&amp;/g, "&") || null;
-    };
-    const abs = (u) => (u ? new URL(u, url).href : null);
-    return { title: meta("og:title") || html.match(/<title[^>]*>([^<]*)/i)?.[1] || null, description: meta("og:description") || meta("description"), image: abs(meta("og:image")), favicon: abs("/favicon.ico") };
-  },
+  fetch_link_metadata: ({ url }) => linkMetadata(url),
   cancel_video_transcode: ({ output }) => { const c = running.get(output); c?.kill("SIGKILL"); return !!c; },
   convert_to_webm: async ({ input, output }, { check, sender }) => {
     check(input); check(output);

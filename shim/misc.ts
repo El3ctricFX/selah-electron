@@ -37,7 +37,7 @@ export const getCurrentWindow = () => ({
     const drop = (ev: DragEvent) => {
       if (!isFile(ev)) return;
       ev.preventDefault(); ev.stopPropagation();
-      send("drop", ev, (window as any).electron.pathsOf(ev.dataTransfer!.files));
+      send("drop", ev, (window as any).electron.pathsOf(Array.from(ev.dataTransfer!.files)));
     };
     window.addEventListener("dragover", over, true);
     window.addEventListener("dragleave", leave, true);

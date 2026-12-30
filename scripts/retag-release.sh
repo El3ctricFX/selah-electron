@@ -34,7 +34,7 @@ fi
 TAG="v$VERSION"
 
 # Make sure we're at the repo root.
-if [ ! -f package.json ] || [ ! -d src-tauri ]; then
+if [ ! -f package.json ] || [ ! -d electron ]; then
   echo "error: run this from the repo root"
   exit 1
 fi

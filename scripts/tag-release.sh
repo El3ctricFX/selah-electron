@@ -34,8 +34,14 @@ if git ls-remote --tags origin "$V" | grep -q "$V"; then
   exit 1
 fi
 
+PKG=$(node -p "require('./package.json').version")
+if [ "$PKG" != "$1" ]; then
+  echo "error: package.json is at $PKG, not $1. Run ./scripts/bump-version.sh $1, then commit and push."
+  exit 1
+fi
+
 git tag "$V"
 git push origin "$V"
 echo
 echo "Tag $V pushed. CI should start in a few seconds."
-echo "Watch: https://github.com/El3ctricFX/Selah/actions"
+echo "Watch: https://github.com/El3ctricFX/selah-electron/actions"
